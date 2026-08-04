@@ -1,7 +1,9 @@
 // URL pública del sitio (para metadata, sitemap, OG). Define NEXT_PUBLIC_SITE_URL
 // en producción (ej. https://lacalita.com); si no, cae a localhost.
+// Se limpian BOM y espacios: al pegar el valor en el panel (o al escribirlo
+// desde PowerShell) se cuela un ﻿ invisible y `new URL` revienta el build.
 export const SITE_URL =
-  process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, '') || 'http://localhost:3000';
+  process.env.NEXT_PUBLIC_SITE_URL?.replace(/^﻿/, '').trim().replace(/\/$/, '') || 'http://localhost:3000';
 
 export const LOCALES = ['es', 'en', 'fr'] as const;
 
