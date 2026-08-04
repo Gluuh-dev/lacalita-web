@@ -80,7 +80,9 @@ export default function BurgerTabBar({hasVideos = true}: {hasVideos?: boolean}) 
 
         <div className="absolute inset-x-0 bottom-0 flex h-[54px] items-center md:h-[74px] pb-[env(safe-area-inset-bottom)]">
           <div className="flex flex-1 justify-around">
-            <Item href="/burguer" label={tNav('home')} Icon={IconHome} IconFilled={IconHomeFilled} active={pathname === '/burguer'} />
+            {/* ponytail: Inicio va a la portada del sitio mientras la landing de
+                la hamburguesería no esté rematada; luego vuelve a '/burguer'. */}
+            <Item href="/" label={tNav('home')} Icon={IconHome} IconFilled={IconHomeFilled} active={pathname === '/burguer'} />
             <Item href="/burguer/video" label={tTabs('video')} Icon={IconVideo} IconFilled={IconVideoFilled} active={pathname === '/burguer/video'} disabled={!hasVideos} />
           </div>
           <div className="w-[74px] shrink-0" aria-hidden />

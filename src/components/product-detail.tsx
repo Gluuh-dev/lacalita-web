@@ -107,6 +107,9 @@ export default function ProductDetail({
   return (
     <div data-theme={theme} className="min-h-screen bg-bg text-ink">
       <div className="mx-auto max-w-3xl px-4 pb-32 pt-14">
+        {/* En móvil manda el vertical (4/5). En PC/tablet el alto máximo hacía
+            encoger el ancho y la media quedaba pequeña y descentrada: con 16/10
+            ocupa toda la columna (recorta arriba/abajo el vídeo vertical). */}
         <motion.div
           {...(reduce
             ? {}
@@ -116,7 +119,7 @@ export default function ProductDetail({
                 transition: {duration: 0.5}
               })}
           onClick={() => product.image && !product.video && setZoom(true)}
-          className={`lc-img-loading relative aspect-[4/5] max-h-[68svh] overflow-hidden rounded-3xl ${product.image && !product.video ? 'cursor-zoom-in' : ''}`}
+          className={`lc-img-loading relative mx-auto aspect-4/5 max-h-[68svh] overflow-hidden rounded-3xl md:aspect-16/10 md:max-h-none ${product.image && !product.video ? 'cursor-zoom-in' : ''}`}
         >
           {hasMedia && (
             <button

@@ -24,7 +24,9 @@ const ICONS: Record<string, typeof IconToolsKitchen2 | typeof IconCoffeeCup> = {
   hamburgueseria: IconBurger
 };
 
-export default function MenuCard({menu: m, locale}: {menu: MenuHead; locale: string}) {
+// `priority`: solo donde las tarjetas están sobre la línea de flotación (el
+// selector /carta). En la portada quedan abajo y deben seguir siendo perezosas.
+export default function MenuCard({menu: m, locale, priority = false}: {menu: MenuHead; locale: string; priority?: boolean}) {
   const Icon = ICONS[m.slug] ?? IconToolsKitchen2;
   const bg = m.header_image || FONDOS[m.slug];
   return (
@@ -33,10 +35,10 @@ export default function MenuCard({menu: m, locale}: {menu: MenuHead; locale: str
       data-theme={m.theme}
       // Mismo estilo en todas las pantallas: icono arriba, título abajo. Solo
       // cambia la forma — baja en móvil y tablet, casi cuadrada en PC.
-      className="lc-img-loading ds-card--link group relative flex min-h-[190px] flex-col justify-end overflow-hidden rounded-[24px] p-5 text-white shadow-md sm:min-h-[230px] sm:p-6 lg:aspect-square lg:min-h-0"
+      className="lc-img-loading ds-card--link group relative flex min-h-[190px] flex-col justify-end overflow-hidden rounded-[24px] p-5 text-white shadow-md sm:min-h-[230px] sm:p-6 md:min-h-[300px] lg:aspect-square lg:min-h-0"
     >
       {bg ? (
-        <Image src={bg} alt={tx(m.name, locale)} fill sizes="(min-width:1024px) 22rem, (min-width:640px) 50vw, 90vw" className="object-cover transition duration-500 group-hover:scale-105" />
+        <Image src={bg} alt={tx(m.name, locale)} fill priority={priority} sizes="(min-width:1024px) 22rem, (min-width:640px) 50vw, 90vw" className="object-cover transition duration-500 group-hover:scale-105" />
       ) : (
         <div className="absolute inset-0 bg-gradient-to-br from-brand to-brand-deep" />
       )}

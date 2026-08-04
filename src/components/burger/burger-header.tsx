@@ -1,20 +1,15 @@
 'use client';
 
-import {useEffect, useState, type CSSProperties} from 'react';
+import {useState, type CSSProperties} from 'react';
 import {useRouter} from 'next/navigation';
+import {useTranslations} from 'next-intl';
 import {Link, usePathname} from '@/i18n/navigation';
 import {Settings, ChevronLeft} from 'lucide-react';
 import LangSwitcher from '@/components/lang-switcher';
 import {useHideOnScroll} from '@/lib/use-hide-on-scroll';
-
-const NAV = [
-  {label: 'Carta', href: '/burguer/carta'},
-  {label: 'Ofertas', href: '/burguer/ofertas'},
-  {label: 'Local', href: '/burguer/local'},
-  {label: 'Restaurante', href: '/carta/restaurante'},
-  {label: 'Desayunos', href: '/carta/desayunos'},
-  {label: 'Eventos', href: '/eventos'}
-];
+import {useOverflowLock} from '@/lib/use-scroll-lock';
+import {useIsAdmin} from '@/lib/use-is-admin';
+import {NAV_ITEMS, ADMIN_ITEM, isActive} from '@/lib/nav-items';
 
 const LOGO_MASK = {
   WebkitMaskImage: 'url(/brand/logo-solo.svg)',
@@ -39,6 +34,8 @@ export default function BurgerHeader({navColor = ''}: {navColor?: string}) {
   const {scrolled} = useHideOnScroll();
   const pathname = usePathname();
   const router = useRouter();
+  const t = useTranslations('nav');
+  const isAdmin = useIsAdmin();
   // En el detalle (carta u oferta) el logo se convierte en "volver".
   const onCartaDetail = /\/burguer\/carta\/[^/]+/.test(pathname);
   const onOfferDetail = /\/burguer\/oferta\/[^/]+/.test(pathname);
@@ -48,12 +45,7 @@ export default function BurgerHeader({navColor = ''}: {navColor?: string}) {
   const navStyle = {color: scrolled ? 'rgba(42,23,19,.85)' : `var(--lc-nav, ${navColor || 'rgba(42,23,19,.8)'})`};
   const logoColor = scrolled ? '#c36148' : `var(--lc-nav, ${navColor || '#c36148'})`;
 
-  useEffect(() => {
-    document.body.style.overflow = show ? 'hidden' : '';
-    return () => {
-      document.body.style.overflow = '';
-    };
-  }, [show]);
+  useOverflowLock(show);
 
   return (
     <>
@@ -68,13 +60,13 @@ export default function BurgerHeader({navColor = ''}: {navColor?: string}) {
           pointerEvents: show ? 'auto' : 'none'
         }}
       >
-        <nav className="flex h-full flex-col items-center justify-center gap-5 px-6">
-          {NAV.map((n, i) => (
+        <nav className="flex h-full flex-col items-center justify-center gap-4 px-6 md:gap-5">
+          {NAV_ITEMS.map((n, i) => (
             <Link
-              key={n.label}
+              key={n.key}
               href={n.href}
               onClick={() => setShow(false)}
-              className="font-adam text-3xl uppercase tracking-[0.04em] text-[#2a1713] transition-colors hover:text-[#c36148] md:text-5xl"
+              className={`font-adam text-3xl uppercase tracking-[0.04em] transition-colors hover:text-[#c36148] md:text-5xl ${isActive(n.href, pathname) ? 'text-[#c36148]' : 'text-[#2a1713]'}`}
               style={{
                 opacity: show ? 1 : 0,
                 transform: show ? 'translateY(0)' : 'translateY(18px)',
@@ -82,18 +74,21 @@ export default function BurgerHeader({navColor = ''}: {navColor?: string}) {
                 transitionDelay: show ? `${240 + i * 70}ms` : '0ms'
               }}
             >
-              {n.label}
+              {t(n.key)}
             </Link>
           ))}
-          <a
-            href="/admin"
-            onClick={() => setShow(false)}
-            className="mt-6 flex items-center gap-2 font-adam text-sm uppercase tracking-[0.16em] text-[#2a1713]/70 transition-colors hover:text-[#c36148]"
-            style={{opacity: show ? 1 : 0, transform: show ? 'translateY(0)' : 'translateY(18px)', transition: 'opacity 400ms ease, transform 400ms ease', transitionDelay: show ? `${240 + NAV.length * 70}ms` : '0ms'}}
-          >
-            <Settings className="size-4" /> Admin
-          </a>
-          <div className="mt-2 scale-125" style={{opacity: show ? 1 : 0, transform: show ? 'translateY(0)' : 'translateY(18px)', transition: 'opacity 400ms ease, transform 400ms ease', transitionDelay: show ? `${300 + NAV.length * 70}ms` : '0ms'}}>
+          {/* Igual que en el navbar general: el panel solo se ofrece con sesión. */}
+          {isAdmin && (
+            <a
+              href={ADMIN_ITEM.href}
+              onClick={() => setShow(false)}
+              className="flex items-center gap-2 font-adam text-3xl uppercase tracking-[0.04em] text-[#2a1713] transition-colors hover:text-[#c36148] md:text-5xl"
+              style={{opacity: show ? 1 : 0, transform: show ? 'translateY(0)' : 'translateY(18px)', transition: 'opacity 400ms ease, transform 400ms ease', transitionDelay: show ? `${240 + NAV_ITEMS.length * 70}ms` : '0ms'}}
+            >
+              <Settings className="size-6 md:size-9" /> {t('admin')}
+            </a>
+          )}
+          <div className="mt-2 scale-125" style={{opacity: show ? 1 : 0, transform: show ? 'translateY(0)' : 'translateY(18px)', transition: 'opacity 400ms ease, transform 400ms ease', transitionDelay: show ? `${310 + NAV_ITEMS.length * 70}ms` : '0ms'}}>
             <LangSwitcher />
           </div>
         </nav>
@@ -107,7 +102,9 @@ export default function BurgerHeader({navColor = ''}: {navColor?: string}) {
               <ChevronLeft strokeWidth={2.4} style={{width: 30, height: 30}} />
             </button>
           ) : (
-            <Link href="/burguer" aria-label="La Calita Burger" className="flex items-center gap-2">
+            // ponytail: a la portada del sitio mientras la landing de la
+            // hamburguesería no esté rematada; luego vuelve a '/burguer'.
+            <Link href="/" aria-label="La Calita Burger" className="flex items-center gap-2">
               <span aria-hidden style={{display: 'block', height: 30, aspectRatio: '1.15', transform: 'translateY(-1px)', backgroundColor: show ? '#c36148' : logoColor, ...LOGO_MASK}} />
             </Link>
           )}

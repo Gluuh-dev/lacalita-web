@@ -1,15 +1,16 @@
 'use client';
 
-import {useEffect, useState} from 'react';
+import {useEffect, useRef, useState} from 'react';
 import {ChevronLeft} from 'lucide-react';
 import {Link, usePathname} from '@/i18n/navigation';
 import {cn} from '@/lib/utils';
 import {useHideOnScroll} from '@/lib/use-hide-on-scroll';
-import {useScrollLock} from '@/lib/use-scroll-lock';
+import {useOverflowLock} from '@/lib/use-scroll-lock';
 
 import LangSwitcher from './lang-switcher';
 import {useHeaderMode} from './header-mode';
 import {useIsAdmin} from '@/lib/use-is-admin';
+import {NAV_ITEMS, ADMIN_ITEM, isActive} from '@/lib/nav-items';
 
 // Origen del círculo del menú (donde está el botón, arriba a la derecha).
 // El botón vive en un contenido max-w-7xl (80rem) centrado: por debajo de ese
@@ -46,30 +47,32 @@ export default function HeaderBar({
   const cartaSub = cartaMatch?.[2];
   const onProductDetail = !!currentCarta && !!cartaSub && !['fav', 'list', 'video'].includes(cartaSub);
 
-  const menuLinks = currentCarta
-    ? [
-        {href: '/', label: labels.home, active: false},
-        {href: '/carta/desayunos', label: labels.breakfast, active: currentCarta === 'desayunos'},
-        {href: '/carta/restaurante', label: labels.restaurant, active: currentCarta === 'restaurante'},
-        {href: '/carta/cocteles', label: labels.cocktails, active: currentCarta === 'cocteles'},
-        {href: '/burguer/carta', label: labels.burger, active: currentCarta === 'hamburgueseria'}
-      ]
-    : [
-        {href: '/', label: labels.home, active: pathname === '/'},
-        {href: '/carta', label: labels.menu, active: pathname === '/carta'},
-        {href: '/eventos', label: labels.events, active: pathname.startsWith('/eventos')},
-        {href: '/galeria', label: labels.gallery, active: pathname === '/galeria'},
-        {href: '/ubicacion', label: labels.location, active: pathname === '/ubicacion'}
-      ];
+  // El mismo menú en todas las páginas (y el mismo que en la hamburguesería).
   const overlayLinks = [
-    ...menuLinks,
+    ...NAV_ITEMS.map((n) => ({href: n.href, label: labels[n.key], active: isActive(n.href, pathname)})),
     ...(isAdmin && currentCarta ? [{href: '/admin/menus', label: labels.editMenu, active: false}] : []),
-    ...(isAdmin ? [{href: '/admin', label: labels.admin, active: false}] : [])
+    ...(isAdmin ? [{href: ADMIN_ITEM.href, label: labels.admin, active: false}] : [])
   ];
   const {scrolled} = useHideOnScroll();
   const [open, setOpen] = useState(false);
 
-  useScrollLock(open);
+  // ponytail: entrada al admin sin enlace visible — mantener pulsado el logo 1,2 s.
+  // Necesario en la PWA instalada, donde no hay barra de direcciones para teclear /admin.
+  const press = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const holdStart = () => {
+    press.current = setTimeout(() => {
+      press.current = null;
+      window.location.href = '/admin/login';
+    }, 1200);
+  };
+  const holdEnd = () => {
+    if (press.current) clearTimeout(press.current);
+    press.current = null;
+  };
+
+  // Como el menú de la hamburguesería: sin sacar el body del flujo, para que la
+  // barra de scroll no desaparezca y la página no salte al abrir y cerrar.
+  useOverflowLock(open);
 
   // Marca en <body> que el menú está abierto: los elementos fijos ajenos al
   // header (p. ej. la cuenta atrás de eventos) se ocultan por CSS.
@@ -80,8 +83,9 @@ export default function HeaderBar({
 
   // Páginas que empiezan con una cabecera oscura a sangre: el navbar va encima.
   const darkHeader = pathname === '/eventos' || pathname.startsWith('/eventos/');
-  // En las cartas (como en la hamburguesería) el navbar es transparente mientras no hay scroll.
-  const overlay = (mode.overHero || !!currentCarta || darkHeader) && !scrolled;
+  // En las cartas (como en la hamburguesería) el navbar es transparente mientras
+  // no hay scroll. También en el selector /carta, para no partir su fondo.
+  const overlay = (mode.overHero || !!currentCarta || pathname === '/carta' || darkHeader) && !scrolled;
   const onMedia = overlay && (mode.hasMedia || darkHeader);
   const light = onMedia;
   // Sobre el hero ya se ve el logo grande: el de la barra estorba hasta el scroll.
@@ -100,7 +104,9 @@ export default function HeaderBar({
             ? 'bg-gradient-to-b from-black/40 to-transparent'
             : overlay
               ? 'bg-transparent'
-              : 'bg-bg',
+              // Translúcido con desenfoque: deja ver el fondo de la página
+              // (halos y motivos de /carta) en vez de taparlo con un bloque liso.
+              : 'bg-bg/70 backdrop-blur-md',
           open && 'border-transparent bg-transparent'
         )}
       >
@@ -113,7 +119,18 @@ export default function HeaderBar({
             <ChevronLeft className={cn('size-7 transition', light && !open ? 'text-white' : 'text-ink')} />
           </Link>
         ) : (
-        <Link href="/" aria-label="La Calita" className={cn('flex items-center pl-1.5', hideLogo && 'pointer-events-none')}>
+        <Link
+          href="/"
+          aria-label="La Calita"
+          onPointerDown={holdStart}
+          onPointerUp={holdEnd}
+          onPointerLeave={holdEnd}
+          onPointerCancel={holdEnd}
+          className={cn(
+            'flex select-none items-center pl-1.5 [-webkit-touch-callout:none]',
+            hideLogo && 'pointer-events-none'
+          )}
+        >
           {/* Máscara en vez de <img>: el logo toma el color del tema de la carta. */}
           <span
             aria-hidden
@@ -137,7 +154,12 @@ export default function HeaderBar({
           type="button"
           onClick={() => setOpen((o) => !o)}
           aria-label={open ? labels.closeMenu : labels.openMenu}
-          className={cn('relative z-[46] flex size-9 items-center justify-center rounded-full', open ? 'text-ink' : light ? 'bg-black/25 text-white backdrop-blur' : 'text-ink')}
+          // Sobre foto o vídeo, el glifo en blanco con una sombra ligera: la
+          // píldora oscura que llevaba antes ensuciaba el hero.
+          className={cn(
+            'relative z-[46] flex size-9 items-center justify-center rounded-full',
+            open || !light ? 'text-ink' : 'text-white [filter:drop-shadow(0_1px_3px_rgba(0,0,0,.5))]'
+          )}
         >
           <span className="relative block h-4 w-6" aria-hidden>
             <span className={cn('absolute left-0 h-[2px] w-6 rounded-full bg-current transition-all duration-300', open ? 'top-1/2 -translate-y-1/2 rotate-45' : 'top-0')} />
@@ -159,9 +181,11 @@ export default function HeaderBar({
           pointerEvents: open ? 'auto' : 'none'
         }}
       >
-        <nav className="flex h-full flex-col items-center justify-center gap-7 px-6">
+        {/* Misma tipografía, tamaño y entrada escalonada que el menú de la
+            hamburguesería: un único menú en toda la web. */}
+        <nav className="flex h-full flex-col items-center justify-center gap-4 px-6 md:gap-5">
           {overlayLinks.map((f, i) => {
-            const cls = cn('font-adam text-4xl capitalize tracking-wide transition-colors', f.active ? 'text-brand-deep' : 'text-ink');
+            const cls = cn('font-adam text-3xl uppercase tracking-[0.04em] transition-colors md:text-5xl', f.active ? 'text-[var(--nav-active)]' : 'text-ink');
             const style = {
               opacity: open ? 1 : 0,
               transform: open ? 'translateY(0)' : 'translateY(18px)',

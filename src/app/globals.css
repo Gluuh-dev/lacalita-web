@@ -97,6 +97,9 @@
   --accent-soft: #e3eef3;
   --line: #e7dccb;
   --line-strong: #d6c6ad;
+  /* Página marcada en el menú desplegable. Por defecto el color de marca; los
+     temas cuyo brand-deep se confunde con el texto lo pisan más abajo. */
+  --nav-active: var(--brand-deep);
 }
 
 /* Tema Hamburguesería — paleta NUEVA: crema + terracota + rojo */
@@ -165,10 +168,13 @@
   --ink: #1d3a4a;
   --ink-2: #3f5b6b;
   --ink-3: #74909e;
-  --accent: #e98a74;
-  --accent-soft: #fbe8e2;
+  --accent: #2e6e8e;
+  --accent-soft: #e3eef3;
   --line: #d8e4e8;
   --line-strong: #bfd2d9;
+  /* El brand-deep de cócteles (#245a75) es casi el mismo azul que el texto: en
+     el menú no se distinguía cuál estaba marcada. Azul más vivo y claro. */
+  --nav-active: #1b9ad2;
 }
 
 /* Tokens compartidos del Design System */
@@ -474,7 +480,10 @@
 /* Placeholder con el logo de La Calita mientras carga la imagen (la foto lo tapa al cargar) */
 .lc-img-loading { background-color: var(--surface-sunken); }
 /* Logo como mascara para poder tenirlo con el color del tema de cada carta. */
-.lc-img-loading::before { content: ''; position: absolute; inset: 0; background-color: var(--brand); opacity: 0.5; -webkit-mask: url('/brand/logo-solo.svg') no-repeat center / 30%; mask: url('/brand/logo-solo.svg') no-repeat center / 30%; pointer-events: none; }
+/* z-index negativo: si no, al ser el único hijo posicionado el logo se pintaba
+   ENCIMA de los <video> (que no llevan position). Así queda sobre el fondo pero
+   siempre debajo del contenido. */
+.lc-img-loading::before { content: ''; position: absolute; inset: 0; z-index: -1; background-color: var(--brand); opacity: 0.5; -webkit-mask: url('/brand/logo-solo.svg') no-repeat center / 30%; mask: url('/brand/logo-solo.svg') no-repeat center / 30%; pointer-events: none; }
 @media (prefers-reduced-motion: reduce) { .lc-cat-card, .lc-cat-dot { transition: none; } }
 /* Efectos de fondo del hero hamburguesería */
 @keyframes lc-smoke { 0% { transform: translate(0, 0) scale(1); opacity: 0.45; } 50% { transform: translate(2%, -3%) scale(1.1); opacity: 0.7; } 100% { transform: translate(-2%, -1%) scale(1); opacity: 0.45; } }

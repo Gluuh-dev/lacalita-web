@@ -11,6 +11,9 @@ export default function manifest(): MetadataRoute.Manifest {
     theme_color: '#faf6ef',
     icons: [
       {src: '/icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any'}
-    ]
+    ],
+    // Android: mantener pulsado el icono de la app da acceso directo al panel.
+    // (iOS lo ignora; ahí se entra manteniendo pulsado el logo de la barra.)
+    shortcuts: [{name: 'Administración', url: '/admin/login'}]
   };
 }

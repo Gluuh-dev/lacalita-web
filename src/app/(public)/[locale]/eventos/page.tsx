@@ -1,6 +1,6 @@
 import {setRequestLocale, getTranslations} from 'next-intl/server';
 import Image from 'next/image';
-import {History} from 'lucide-react';
+import {History, CalendarDays} from 'lucide-react';
 import {Link} from '@/i18n/navigation';
 import {getUpcomingEvents, getPastEvents} from '@/lib/queries';
 import {countdownToken} from '@/lib/event-time';
@@ -24,6 +24,7 @@ export default async function EventosPage({params}: {params: Promise<{locale: st
   setRequestLocale(locale);
   const t = await getTranslations('events');
   const tt = await getTranslations('time');
+  const tCommon = await getTranslations('common');
   const [up, past] = await Promise.all([getUpcomingEvents(50), getPastEvents(30)]);
 
   const fmtDate = (iso: string) => new Intl.DateTimeFormat(locale, {weekday: 'long', day: 'numeric', month: 'long'}).format(new Date(iso));
@@ -48,7 +49,21 @@ export default async function EventosPage({params}: {params: Promise<{locale: st
 
   const upcomingView =
     up.length === 0 ? (
-      <p className="py-16 text-center text-ink-3">{t('none')}</p>
+      // Alto mínimo para que el pie no asome sin hacer scroll: cabecera + pestañas
+      // + este bloque pasan de la altura de pantalla.
+      <div className="flex min-h-[46svh] flex-col items-center justify-center gap-3 rounded-[28px] border-2 border-dashed border-brand/45 bg-surface/60 px-5 py-10 text-center sm:min-h-[64svh] sm:gap-4 sm:px-6 sm:py-16">
+        <span className="flex size-14 items-center justify-center rounded-full bg-brand/12 text-brand-deep sm:size-20">
+          <CalendarDays className="size-7 sm:size-9" strokeWidth={1.5} />
+        </span>
+        <h2 className="font-serif text-2xl font-bold leading-tight text-ink sm:text-4xl">{t('none')}</h2>
+        <p className="max-w-md font-montserrat text-[0.85rem] leading-relaxed text-ink-3 sm:text-[0.95rem]">{t('noneText')}</p>
+        <Link
+          href="/carta"
+          className="mt-2 rounded-full bg-brand px-6 py-2.5 font-montserrat text-[0.82rem] font-semibold text-on-primary shadow-sm transition hover:bg-brand-deep sm:mt-3 sm:px-7 sm:py-3 sm:text-sm"
+        >
+          {tCommon('seeMenu')}
+        </Link>
+      </div>
     ) : (
       <div className="flex flex-col gap-12">
         {feat && (
@@ -124,11 +139,11 @@ export default async function EventosPage({params}: {params: Promise<{locale: st
     <>
       {/* Atardecer de marca, no el azul marino de `accent`. */}
       <header
-        className="relative overflow-hidden px-6 pb-16 pt-28 text-center text-white"
+        className="relative isolate overflow-hidden px-6 pb-8 pt-20 text-center text-white sm:pb-16 sm:pt-28"
         style={{background: 'radial-gradient(125% 135% at 78% 0%, #e8ab6f 0%, #c67c46 30%, #8a5230 62%, #2f1d12 100%)'}}
       >
         {/* Misma marca de agua que en la portada. */}
-        <Watermark word="Agenda" dark />
+        <Watermark word="Agenda" dark center />
         {/* Palmeras de marca, como en el hero. */}
         <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -138,16 +153,16 @@ export default async function EventosPage({params}: {params: Promise<{locale: st
         </div>
         <div className="relative">
           <div className="mb-2 font-montserrat text-[0.72rem] font-semibold uppercase tracking-[0.28em] text-white/70">{t('heroEyebrow')}</div>
-          <h1 className="font-serif text-5xl font-bold leading-[0.95] drop-shadow-sm sm:text-6xl">
+          <h1 className="font-serif text-4xl font-bold leading-[0.95] drop-shadow-sm sm:text-6xl">
             {t('title')}
             <span className="text-brand">.</span>
           </h1>
-          <p className="mx-auto mt-4 max-w-md font-montserrat text-[0.95rem] leading-relaxed text-white/80">
+          <p className="mx-auto mt-3 max-w-md font-montserrat text-[0.88rem] leading-relaxed text-white/80 sm:mt-4 sm:text-[0.95rem]">
             {t('heroSub')}
           </p>
         </div>
       </header>
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-12">
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-5 sm:py-12">
         <EventsToggle upcoming={upcomingView} past={pastView} />
       </main>
     </>

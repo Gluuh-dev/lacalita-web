@@ -1,6 +1,6 @@
 'use client';
 
-import {useState} from 'react';
+import {useRef, useState} from 'react';
 import type {Icon as TablerIcon} from '@tabler/icons-react';
 import {
   IconHome,
@@ -18,7 +18,7 @@ import {
 } from '@tabler/icons-react';
 import IconCoffeeCup from '@/components/icons/coffee-cup';
 import {useTranslations} from 'next-intl';
-import {Link, usePathname} from '@/i18n/navigation';
+import {Link, usePathname, useRouter} from '@/i18n/navigation';
 
 // Se oculta donde hay otra barra inferior (cartas de menú, burguer) y en admin.
 const HIDE = /^\/(burguer|admin)(\/|$)|^\/carta\/[^/]+/;
@@ -52,7 +52,25 @@ function navShield() {
 export default function SiteTabBar() {
   const t = useTranslations('nav');
   const pathname = usePathname();
+  const router = useRouter();
   const [open, setOpen] = useState(false);
+  // Pulsación larga en el botón central: en vez del abanico, lleva a /carta,
+  // donde están las cuatro juntas. El clic corto sigue abriendo el abanico.
+  const press = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const larga = useRef(false);
+  const holdStart = () => {
+    larga.current = false;
+    press.current = setTimeout(() => {
+      larga.current = true;
+      press.current = null;
+      setOpen(false);
+      router.push('/carta');
+    }, 550);
+  };
+  const holdEnd = () => {
+    if (press.current) clearTimeout(press.current);
+    press.current = null;
+  };
   if (HIDE.test(pathname)) return null;
 
   return (
@@ -118,10 +136,21 @@ export default function SiteTabBar() {
         {/* FAB central: abre/cierra el abanico */}
         <button
           type="button"
-          onClick={() => setOpen((o) => !o)}
+          onClick={() => {
+            // Tras una pulsación larga ya se ha navegado: el clic no debe abrir el abanico.
+            if (larga.current) {
+              larga.current = false;
+              return;
+            }
+            setOpen((o) => !o);
+          }}
+          onPointerDown={holdStart}
+          onPointerUp={holdEnd}
+          onPointerLeave={holdEnd}
+          onPointerCancel={holdEnd}
           aria-label={t('cartas')}
           aria-expanded={open}
-          className="absolute left-1/2 top-[32px] md:top-[69px] z-50 flex size-[62px] md:size-[52px] -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-white text-ink shadow-[0_6px_16px_-4px_rgba(0,0,0,.3)] transition active:scale-95"
+          className="absolute left-1/2 top-[32px] md:top-[69px] z-50 flex size-[62px] md:size-[52px] -translate-x-1/2 -translate-y-1/2 select-none items-center justify-center rounded-full bg-white text-ink shadow-[0_6px_16px_-4px_rgba(0,0,0,.3)] transition active:scale-95 [-webkit-touch-callout:none]"
         >
           <IconToolsKitchen2 size={26} stroke={2} style={{transform: open ? 'rotate(45deg)' : 'none', transition: 'transform .25s'}} />
         </button>

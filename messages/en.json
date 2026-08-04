@@ -141,7 +141,8 @@
   "events": {
     "title": "Events",
     "upcoming": "Upcoming events",
-    "none": "No upcoming events. Come back soon!",
+    "none": "No events on the horizon yet",
+    "noneText": "We're lining up the next nights by the sea. Check back soon — they'll show up here as soon as we have a date.",
     "all": "See all",
     "allLong": "See all events",
     "with": "with {name}",
