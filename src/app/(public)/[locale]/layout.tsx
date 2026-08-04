@@ -5,6 +5,7 @@ import {NextIntlClientProvider, hasLocale} from 'next-intl';
 import {setRequestLocale} from 'next-intl/server';
 import {notFound} from 'next/navigation';
 import {Toaster} from 'sonner';
+import {Analytics} from '@vercel/analytics/next';
 import {routing} from '@/i18n/routing';
 import {SITE_URL} from '@/lib/site';
 import RealtimeRefresh from '@/components/realtime-refresh';
@@ -41,7 +42,9 @@ export const metadata: Metadata = {
     siteName: 'La Calita Beach Club',
     title: 'La Calita Beach Club',
     description: 'Beach Club, restaurante y cafetería en Salobreña, Granada.'
-  }
+  },
+  // Sin esto X/Twitter enseña una miniatura pequeña en vez de la imagen entera.
+  twitter: {card: 'summary_large_image'}
 };
 
 export const viewport: Viewport = {themeColor: '#faf6ef'};
@@ -89,6 +92,9 @@ export default async function LocaleLayout({
             <CookieConsent />
             <ServiceWorker />
             <RealtimeRefresh />
+            {/* Analítica de Vercel: sin cookies ni datos personales, así que no
+                depende del banner de consentimiento. */}
+            <Analytics />
           </MenuStoreProvider>
           </HeaderModeProvider>
         </NextIntlClientProvider>
