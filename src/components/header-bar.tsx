@@ -43,6 +43,8 @@ export default function HeaderBar({
   const pathname = usePathname();
   const cartaMatch = pathname.match(/^\/carta\/([^/]+)(?:\/([^/]+))?/);
   const currentCarta = cartaMatch ? cartaMatch[1] : null;
+  // El restaurante usa el tema base `calita`; su slug no coincide con el token.
+  const currentCartaTheme = currentCarta === 'restaurante' ? 'calita' : currentCarta;
   // Detalle de producto: el logo cede el sitio a un chevron de vuelta a la carta.
   const cartaSub = cartaMatch?.[2];
   const onProductDetail = !!currentCarta && !!cartaSub && !['fav', 'list', 'video'].includes(cartaSub);
@@ -92,9 +94,8 @@ export default function HeaderBar({
   const hideLogo = mode.overHero && !scrolled && !open;
 
   return (
-    // El slug de la carta coincide con su tema (desayunos/restaurante/cocteles):
-    // navbar, logo y menú desplegable se tiñen con el color de la carta activa.
-    <div data-theme={currentCarta ?? undefined} className="contents">
+    // Navbar, logo y menú desplegable se tiñen con el tema de la carta activa.
+    <div data-theme={currentCartaTheme ?? undefined} className="contents">
       <header
         className={cn(
           // Barra a todo el ancho; el contenido (logo + menú) se limita a xl y
@@ -104,9 +105,11 @@ export default function HeaderBar({
             ? 'bg-gradient-to-b from-black/40 to-transparent'
             : overlay
               ? 'bg-transparent'
-              // Translúcido con desenfoque: deja ver el fondo de la página
-              // (halos y motivos de /carta) en vez de taparlo con un bloque liso.
-              : 'bg-bg/70 backdrop-blur-md',
+              // En las cartas, al hacer scroll, debe continuar tan sólido como
+              // el bloque de filtros. En el resto de la web conserva el vidrio.
+              : currentCarta
+                ? 'bg-bg'
+                : 'bg-bg/70 backdrop-blur-md',
           open && 'border-transparent bg-transparent'
         )}
       >

@@ -5,10 +5,8 @@ import {useSearchParams, useRouter, usePathname} from 'next/navigation';
 import {useTranslations} from 'next-intl';
 import Image from 'next/image';
 import {Heart, PlayCircle, UtensilsCrossed, ListChecks, X, Plus, Minus, Trash2, ChevronUp, ChevronDown} from 'lucide-react';
-import {Link} from '@/i18n/navigation';
 import {euro, tx} from '@/lib/localize';
 import AllergenIcon from '@/components/allergen-icon';
-import {toast} from 'sonner';
 import {useFavGate} from '@/lib/use-fav-gate';
 import {useScrollLock} from '@/lib/use-scroll-lock';
 import {useBackClose} from '@/lib/use-back-close';
@@ -20,24 +18,23 @@ type ListEntry = {item: MenuItem; qty: number; note?: string};
 export default function MenuTabBar({videos, locale, menuSlug}: {videos: MenuItem[]; locale: string; menuSlug: string}) {
   const s = useMenuStore();
   const t = useTranslations('tabs');
-  const [view, setView] = useState<View>('none');
+  const [menuView, setMenuView] = useState<View>('none');
   // En hamburguesería la barra visible es el BurgerTabBar (en el layout); aquí solo
   // dejamos las vistas (vídeo/favoritos/lista), abiertas por el parámetro ?v=.
   const isBurger = menuSlug === 'hamburgueseria';
   const params = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
-  useEffect(() => {
-    if (!isBurger) return;
-    const v = params.get('v');
-    setView(v === 'video' ? 'video' : v === 'favs' ? 'favs' : v === 'list' ? 'list' : 'none');
-  }, [params, isBurger]);
+  const requestedView = params.get('v');
+  const view: View = isBurger
+    ? requestedView === 'video' ? 'video' : requestedView === 'favs' ? 'favs' : requestedView === 'list' ? 'list' : 'none'
+    : menuView;
   const closeView = () => {
-    setView('none');
+    setMenuView('none');
     if (isBurger && params.get('v')) router.replace(pathname, {scroll: false});
   };
 
-  useScrollLock(view !== 'none' || !!s.open);
+  useScrollLock(view !== 'none');
 
   // Solo lo de la carta actual (desayunos / restaurante / hamburguesería).
   const favs = Object.values(s.favs).filter((i) => i.menuSlug === menuSlug);
@@ -47,10 +44,10 @@ export default function MenuTabBar({videos, locale, menuSlug}: {videos: MenuItem
   const activeKey = view === 'none' ? 'menu' : view;
 
   const tabs = [
-    {key: 'menu', label: t('menu'), Icon: UtensilsCrossed, onClick: () => setView('none'), badge: 0},
-    ...(videos.length ? [{key: 'video', label: t('video'), Icon: PlayCircle, onClick: () => setView('video'), badge: 0}] : []),
-    {key: 'favs', label: t('favorites'), Icon: Heart, onClick: () => setView('favs'), badge: favCount},
-    {key: 'list', label: t('list'), Icon: ListChecks, onClick: () => setView('list'), badge: listCount}
+    {key: 'menu', label: t('menu'), Icon: UtensilsCrossed, onClick: () => setMenuView('none'), badge: 0},
+    ...(videos.length ? [{key: 'video', label: t('video'), Icon: PlayCircle, onClick: () => setMenuView('video'), badge: 0}] : []),
+    {key: 'favs', label: t('favorites'), Icon: Heart, onClick: () => setMenuView('favs'), badge: favCount},
+    {key: 'list', label: t('list'), Icon: ListChecks, onClick: () => setMenuView('list'), badge: listCount}
   ];
 
   return (
@@ -83,11 +80,9 @@ export default function MenuTabBar({videos, locale, menuSlug}: {videos: MenuItem
       )}
       {view === 'video' && <VideoReels videos={videos} locale={locale} onClose={closeView} />}
 
-      <ProductModal locale={locale} />
     </>
   );
 }
-
 function Sheet({title, onClose, children}: {title: string; onClose: () => void; children: React.ReactNode}) {
   const tCommon = useTranslations('common');
   const [drag, setDrag] = useState(0);
@@ -124,7 +119,6 @@ function Sheet({title, onClose, children}: {title: string; onClose: () => void; 
     </div>
   );
 }
-
 function Thumb({item, locale}: {item: MenuItem; locale: string}) {
   const router = useRouter();
   const open = () => {
@@ -226,7 +220,6 @@ export function VideoReels({videos, locale, onClose, asPage = false}: {videos: M
   const favGate = useFavGate();
   const scrollRef = useRef<HTMLDivElement>(null);
   const sectionRefs = useRef<(HTMLElement | null)[]>([]);
-  const videoRefs = useRef<(HTMLVideoElement | null)[]>([]);
   const [idx, setIdx] = useState(0);
   const [controls, setControls] = useState(false);
   const router = useRouter();
@@ -248,15 +241,6 @@ export function VideoReels({videos, locale, onClose, asPage = false}: {videos: M
           if (i < 0) continue;
           if (e.isIntersecting && e.intersectionRatio > 0.6) {
             setIdx(i);
-            videoRefs.current.forEach((v, j) => {
-              if (!v) return;
-              if (j === i) {
-                v.currentTime = 0;
-                v.play().catch(() => {});
-              } else {
-                v.pause();
-              }
-            });
           }
         }
       },
@@ -302,7 +286,8 @@ export function VideoReels({videos, locale, onClose, asPage = false}: {videos: M
           const n = s.qty(v.id);
           return (
             <section key={v.id} ref={(el) => { sectionRefs.current[i] = el; }} className="relative flex h-full snap-start items-center justify-center overflow-hidden">
-              {v.video && <video ref={(el) => { videoRefs.current[i] = el; }} src={v.video} poster={v.image ?? undefined} muted loop playsInline className="absolute inset-0 h-full w-full object-cover" />}
+              {v.image && <Image src={v.image} alt="" fill sizes="100vw" className="object-cover" />}
+              {v.video && i === idx && <video src={v.video} autoPlay muted loop playsInline preload="none" className="absolute inset-0 h-full w-full object-cover" />}
               <div className="absolute inset-0" style={{background: 'linear-gradient(to top, rgba(0,0,0,.72), transparent 45%)'}} />
               <div onClick={(e) => e.stopPropagation()} className="absolute inset-x-0 bottom-0 z-10 flex items-end justify-between gap-3 p-5 pb-10 text-white">
                 <div className="min-w-0">
@@ -340,102 +325,6 @@ export function VideoReels({videos, locale, onClose, asPage = false}: {videos: M
             </section>
           );
         })}
-      </div>
-    </div>
-  );
-}
-
-export function ProductModal({locale}: {locale: string}) {
-  const s = useMenuStore();
-  const t = useTranslations('carta');
-  const tCommon = useTranslations('common');
-  const it = s.open;
-  const n = it ? s.qty(it.id) : 0;
-  const [note, setNote] = useState('');
-  useEffect(() => {
-    setNote(it ? s.list[it.id]?.note ?? '' : '');
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [it]);
-  useBackClose(!!it, () => s.setOpen(null));
-  if (!it) return null;
-  const close = () => s.setOpen(null);
-  const isBurger = it.menuSlug === 'hamburgueseria';
-  return (
-    <div className="fixed inset-0 z-[320] flex items-end justify-center sm:items-center sm:p-4">
-      <div onClick={close} className="absolute inset-0 bg-black/60 duration-200 animate-in fade-in" />
-      <div className="relative z-10 w-full max-w-md overflow-hidden rounded-t-[24px] bg-bg shadow-2xl duration-300 animate-in slide-in-from-bottom sm:rounded-[24px] sm:zoom-in-95">
-        <div className="relative flex aspect-[4/3] items-center justify-center bg-surface-sunken text-line-strong">
-          {it.video ? (
-            <video src={it.video} poster={it.image ?? undefined} autoPlay muted loop playsInline className="absolute inset-0 h-full w-full object-cover" />
-          ) : it.image ? (
-            <Image src={it.image} alt={it.name} fill sizes="448px" className="object-cover" />
-          ) : (
-            <UtensilsCrossed className="size-14" strokeWidth={1.25} />
-          )}
-          <button onClick={close} aria-label={tCommon('close')} className="absolute right-3 top-3 flex size-9 items-center justify-center rounded-full bg-black/45 text-white backdrop-blur">
-            <X className="size-5" />
-          </button>
-        </div>
-        <div className="max-h-[42dvh] overflow-y-auto overscroll-contain p-5">
-          <h2 className="font-serif text-2xl font-bold">{it.name}</h2>
-          {it.desc && <p className="mt-1 leading-relaxed text-ink-2">{it.desc}</p>}
-          {it.price != null && <p className="mt-3 text-xl font-bold text-brand-deep">{euro(it.price, locale)}</p>}
-          {it.ingredients && it.ingredients.length > 0 && (
-            <div className="mt-3">
-              <div className="mb-1.5 font-adam text-[0.66rem] uppercase tracking-[0.1em] text-ink-3">{t('carries')}</div>
-              <div className="flex flex-wrap gap-1.5">
-                {it.ingredients.map((ing, i) => (
-                  <span key={i} className="rounded-full bg-surface-2 px-2.5 py-1 text-xs text-ink-2">{ing}</span>
-                ))}
-              </div>
-            </div>
-          )}
-          {it.allergens && it.allergens.length > 0 && (
-            <div className="mt-3 flex flex-wrap gap-2">
-              {it.allergens.map((a) => (
-                <span key={a.code} className="flex items-center gap-1.5 rounded-full bg-surface-2 px-2.5 py-1 text-xs text-ink-2">
-                  <AllergenIcon src={a.icon} label={tx(a.name, locale)} size={18} />
-                  {tx(a.name, locale)}
-                </span>
-              ))}
-            </div>
-          )}
-          {isBurger && (
-            <div className="mt-4">
-              <label className="mb-1 block text-sm font-medium text-ink-2">¿Quitar o añadir algo?</label>
-              <textarea
-                value={note}
-                onChange={(e) => {
-                  setNote(e.target.value);
-                  if (s.list[it.id]) s.setNote(it.id, e.target.value);
-                }}
-                rows={2}
-                placeholder="Ej. sin cebolla, extra bacon, pan sin gluten…"
-                className="w-full rounded-[12px] border border-line bg-surface px-3 py-2 text-sm text-ink focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/25"
-              />
-            </div>
-          )}
-        </div>
-        <p className="border-t border-line bg-surface-2 px-5 py-2.5 text-center text-xs text-ink-3">
-          Esta lista no es un pedido: te sirve para guardar lo que quieres y enseñárselo al camarero.
-        </p>
-        <div className="flex items-center gap-3 border-t border-line p-4">
-          <div className="flex items-center gap-2">
-            <button onClick={() => s.dec(it.id)} disabled={n === 0} aria-label="Menos" className="flex size-9 items-center justify-center rounded-full bg-brand text-on-primary disabled:opacity-40"><Minus className="size-4" /></button>
-            <span className="w-5 text-center font-bold tabular-nums">{n}</span>
-            <button onClick={() => s.add(it)} aria-label="Más" className="flex size-9 items-center justify-center rounded-full bg-brand text-on-primary"><Plus className="size-4" /></button>
-          </div>
-          <button
-            onClick={() => {
-              if (n === 0) s.add(it);
-              s.setNote(it.id, note);
-              toast.success(t('addedToList'));
-            }}
-            className="flex-1 rounded-full bg-brand py-3 font-semibold text-on-primary transition hover:bg-brand-deep"
-          >
-            {n === 0 ? t('addToList') : 'Guardar'}
-          </button>
-        </div>
       </div>
     </div>
   );

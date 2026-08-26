@@ -49,20 +49,20 @@ export async function captureVideoPoster(file: File): Promise<Blob | null> {
     video.muted = true;
     video.playsInline = true;
     const url = URL.createObjectURL(file);
-    video.src = url;
+    let settled = false;
+    const timeout = window.setTimeout(() => done(null), 10_000);
     const done = (b: Blob | null) => {
+      if (settled) return;
+      settled = true;
+      window.clearTimeout(timeout);
       URL.revokeObjectURL(url);
+      video.removeAttribute('src');
+      video.load();
       resolve(b);
     };
-    video.onloadeddata = () => {
-      try {
-        video.currentTime = Math.min(0.5, (video.duration || 1) / 2);
-      } catch {
-        /* algunos navegadores no permiten seek inmediato */
-      }
-    };
-    video.onseeked = () => {
+    const capture = () => {
       let {videoWidth: w, videoHeight: h} = video;
+      if (!w || !h) return done(null);
       const max = 1280;
       if (Math.max(w, h) > max) {
         const s = max / Math.max(w, h);
@@ -77,6 +77,20 @@ export async function captureVideoPoster(file: File): Promise<Blob | null> {
       ctx.drawImage(video, 0, 0, w, h);
       canvas.toBlob((b) => done(b), 'image/webp', 0.8);
     };
+    video.onloadeddata = () => {
+      const duration = Number.isFinite(video.duration) ? video.duration : 0;
+      const target = Math.min(0.5, duration / 2);
+      if (target < 0.05) return capture();
+      video.onseeked = capture;
+      try {
+        video.currentTime = target;
+      } catch {
+        capture();
+      }
+    };
     video.onerror = () => done(null);
+    video.onabort = () => done(null);
+    video.src = url;
+    video.load();
   });
 }

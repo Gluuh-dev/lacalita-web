@@ -49,16 +49,7 @@ export default function ProductItem({
   return (
     <article className="ds-card--link group flex gap-3 overflow-hidden rounded-[18px] border border-line bg-surface p-3 sm:flex-col sm:gap-0 sm:p-0">
       <button onClick={() => openIt()} className="lc-img-loading ds-media-zoom relative flex aspect-square w-24 shrink-0 items-center justify-center overflow-hidden rounded-xl text-line-strong sm:aspect-[4/3] sm:w-full sm:rounded-none">
-        {item.video ? (
-          <video
-            src={item.video}
-            poster={item.image ?? undefined}
-            muted
-            playsInline
-            preload="metadata"
-            className="pointer-events-none absolute inset-0 h-full w-full object-cover"
-          />
-        ) : item.image ? (
+        {item.image ? (
           <Image src={item.image} alt={item.name} fill sizes="(max-width: 640px) 96px, 360px" className="object-cover" />
         ) : null}
         <span className="absolute left-1.5 top-1.5 flex flex-wrap gap-1">

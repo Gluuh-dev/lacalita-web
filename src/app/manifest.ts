@@ -10,7 +10,10 @@ export default function manifest(): MetadataRoute.Manifest {
     background_color: '#faf6ef',
     theme_color: '#faf6ef',
     icons: [
-      {src: '/icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any'}
+      {src: '/icon.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any'},
+      {src: '/icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any'},
+      {src: '/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any'},
+      {src: '/icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable'}
     ],
     // Android: mantener pulsado el icono de la app da acceso directo al panel.
     // (iOS lo ignora; ahí se entra manteniendo pulsado el logo de la barra.)

@@ -4,7 +4,7 @@ import {useState} from 'react';
 import Image from 'next/image';
 import {motion, useReducedMotion} from 'framer-motion';
 import {useTranslations, useLocale} from 'next-intl';
-import {Plus, Minus, X, Maximize2, Share2} from 'lucide-react';
+import {Plus, Minus, X, Maximize2, Play, Share2} from 'lucide-react';
 import {toast} from 'sonner';
 import {Link} from '@/i18n/navigation';
 import {tx, euro} from '@/lib/localize';
@@ -73,9 +73,20 @@ export default function ProductDetail({
           price: withVariant.price + combo
         }
       : withVariant;
+  const [videoStarted, setVideoStarted] = useState(false);
   const [zoom, setZoom] = useState(false);
+  const [zoomVideoStarted, setZoomVideoStarted] = useState(false);
+  const openZoom = () => {
+    setVideoStarted(false);
+    setZoomVideoStarted(false);
+    setZoom(true);
+  };
+  const closeZoom = () => {
+    setZoomVideoStarted(false);
+    setZoom(false);
+  };
   // Atrás (Android) cierra la imagen ampliada en vez de salir de la página.
-  useBackClose(zoom, () => setZoom(false));
+  useBackClose(zoom, closeZoom);
   const n = qty(listItem.id);
 
   async function share() {
@@ -127,7 +138,7 @@ export default function ProductDetail({
               aria-label="Ampliar"
               onClick={(e) => {
                 e.stopPropagation();
-                setZoom(true);
+                openZoom();
               }}
               className="absolute right-3 top-3 z-10 flex size-9 items-center justify-center rounded-full bg-black/45 text-white backdrop-blur transition active:scale-90"
             >
@@ -135,14 +146,34 @@ export default function ProductDetail({
             </button>
           )}
           {product.video ? (
-            <video
-              src={product.video}
-              autoPlay
-              muted
-              loop
-              playsInline
-              className="h-full w-full object-cover"
-            />
+            videoStarted ? (
+              <video
+                src={product.video}
+                autoPlay
+                playsInline
+                preload="none"
+                disablePictureInPicture
+                onEnded={() => setVideoStarted(false)}
+                className="h-full w-full object-cover"
+              />
+            ) : (
+              <button
+                type="button"
+                aria-label={`Reproducir vídeo de ${name}`}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setVideoStarted(true);
+                }}
+                className="absolute inset-0 flex items-center justify-center bg-surface-sunken"
+              >
+                {product.image && (
+                  <Image src={product.image} alt={name} fill sizes="(max-width: 768px) 100vw, 768px" className="object-cover" />
+                )}
+                <span aria-hidden="true" className="relative flex size-16 items-center justify-center rounded-full bg-black/60 text-white shadow-lg backdrop-blur-sm">
+                  <Play className="ml-1 size-7 fill-current" />
+                </span>
+              </button>
+            )
           ) : product.image ? (
             <Image
               src={product.image}
@@ -354,12 +385,31 @@ export default function ProductDetail({
 
       {/* Lightbox: imagen/vídeo a pantalla grande */}
       {zoom && (
-        <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/90 p-4 duration-200 animate-in fade-in" onClick={() => setZoom(false)}>
-          <button aria-label={tCommon('close')} className="absolute right-4 top-4 flex size-10 items-center justify-center rounded-full bg-white/15 text-white backdrop-blur">
+        <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/90 p-4 duration-200 animate-in fade-in" onClick={closeZoom}>
+          <button onClick={closeZoom} aria-label={tCommon('close')} className="absolute right-4 top-4 flex size-10 items-center justify-center rounded-full bg-white/15 text-white backdrop-blur">
             <X className="size-5" />
           </button>
           {product.video ? (
-            <video src={product.video} autoPlay muted loop playsInline controls onClick={(e) => e.stopPropagation()} className="max-h-[88vh] max-w-full rounded-2xl" />
+            <div onClick={(e) => e.stopPropagation()} className="relative aspect-[9/16] w-full max-w-[49.5vh] overflow-hidden rounded-2xl bg-black">
+              {zoomVideoStarted ? (
+                <video
+                  src={product.video}
+                  autoPlay
+                  playsInline
+                  preload="none"
+                  disablePictureInPicture
+                  onEnded={() => setZoomVideoStarted(false)}
+                  className="h-full w-full object-contain"
+                />
+              ) : (
+                <button type="button" aria-label={`Reproducir vídeo de ${name}`} onClick={() => setZoomVideoStarted(true)} className="absolute inset-0 flex items-center justify-center">
+                  {product.image && <Image src={product.image} alt={name} fill sizes="(max-width: 768px) 100vw, 50vh" className="object-contain" />}
+                  <span aria-hidden="true" className="relative flex size-16 items-center justify-center rounded-full bg-black/60 text-white shadow-lg backdrop-blur-sm">
+                    <Play className="ml-1 size-7 fill-current" />
+                  </span>
+                </button>
+              )}
+            </div>
           ) : product.image ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={product.image} alt={tx(product.name, locale)} onClick={(e) => e.stopPropagation()} className="max-h-[88vh] max-w-full rounded-2xl object-contain" />

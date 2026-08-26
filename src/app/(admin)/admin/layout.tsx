@@ -17,7 +17,12 @@ const FONT_VARS = `${sans.variable} ${serif.variable} ${alfa.variable} ${vibes.v
 export const metadata: Metadata = {
   title: 'Admin · La Calita',
   robots: {index: false, follow: false},
-  icons: {icon: '/icon.svg'}
+  icons: {
+    icon: [
+      {url: '/favicon.ico', type: 'image/x-icon'},
+      {url: '/icon.svg', type: 'image/svg+xml'}
+    ]
+  }
 };
 
 export default function AdminLayout({children}: {children: React.ReactNode}) {

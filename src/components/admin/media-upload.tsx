@@ -7,6 +7,8 @@ import {cn} from '@/lib/utils';
 import {createClient} from '@/lib/supabase/client';
 import {compressImage, captureVideoPoster} from '@/lib/compress';
 import {removeMedia} from '@/lib/storage';
+import {MAX_VIDEO_UPLOAD_BYTES, MEDIA_CACHE_CONTROL, videoUploadProblem} from '@/lib/media-policy';
+import {fmtBytes} from '@/lib/format-bytes';
 import {Progress} from '@/components/ui/progress';
 
 export default function MediaUpload({
@@ -44,7 +46,10 @@ export default function MediaUpload({
       if (body.type === 'image/webp') ext = 'webp';
     }
     const path = `${kind}/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
-    const {error} = await supabase.storage.from('media').upload(path, body, {contentType: body.type || file.type});
+    const {error} = await supabase.storage.from('media').upload(path, body, {
+      cacheControl: MEDIA_CACHE_CONTROL,
+      contentType: body.type || file.type
+    });
     if (error) {
       toast.error(error.message);
       return null;
@@ -54,7 +59,10 @@ export default function MediaUpload({
       const poster = await captureVideoPoster(file);
       if (poster) {
         const ppath = `poster/${Date.now()}-${Math.random().toString(36).slice(2)}.webp`;
-        const {error: perr} = await supabase.storage.from('media').upload(ppath, poster, {contentType: 'image/webp'});
+        const {error: perr} = await supabase.storage.from('media').upload(ppath, poster, {
+          cacheControl: MEDIA_CACHE_CONTROL,
+          contentType: 'image/webp'
+        });
         if (!perr) onPoster(supabase.storage.from('media').getPublicUrl(ppath).data.publicUrl);
       }
     }
@@ -71,8 +79,15 @@ export default function MediaUpload({
       toast.error(kind === 'video' ? 'Eso no es un vídeo' : 'Eso no es una imagen');
       return;
     }
+    if (kind === 'video') {
+      const problem = videoUploadProblem(valid[0]);
+      if (problem) {
+        toast.error(problem);
+        if (inputRef.current) inputRef.current.value = '';
+        return;
+      }
+    }
     setBusy(true);
-    if (value && !multiple) removeMedia(value); // al reemplazar (modo único)
 
     const urls: (string | null)[] = new Array(valid.length).fill(null);
     let done = 0;
@@ -100,6 +115,8 @@ export default function MediaUpload({
         ok++;
       }
     }
+    // El archivo anterior se conserva si la nueva subida falla.
+    if (ok > 0 && value && !multiple) removeMedia(value);
 
     if (ok > 0) toast.success(ok > 1 ? `${ok} imágenes subidas` : kind === 'video' ? 'Vídeo subido' : 'Imagen subida');
     if (inputRef.current) inputRef.current.value = '';
@@ -138,7 +155,7 @@ export default function MediaUpload({
       ref={inputRef}
       type="file"
       aria-label="Añadir archivo"
-      accept={kind === 'video' ? 'video/*' : 'image/*'}
+      accept={kind === 'video' ? 'video/mp4' : 'image/*'}
       multiple={multiple && kind === 'image'}
       className="hidden"
       onChange={(e) => handleFiles(Array.from(e.target.files ?? []))}
@@ -175,7 +192,7 @@ export default function MediaUpload({
       {value && (
         <div className="flex items-center gap-3">
           {kind === 'video' ? (
-            <video src={value} muted className="h-20 w-28 rounded-lg object-cover ring-1 ring-black/10" />
+            <video src={value} muted preload="none" className="h-20 w-28 rounded-lg object-cover ring-1 ring-black/10" />
           ) : (
             // eslint-disable-next-line @next/next/no-img-element
             <img src={value} alt="" className="h-20 w-20 rounded-lg object-cover ring-1 ring-black/10" />
@@ -206,7 +223,7 @@ export default function MediaUpload({
           {label ?? (value ? 'Cambiar' : 'Arrastra aquí o haz clic')}
         </span>
         <span className="text-xs text-muted-foreground">
-          {kind === 'video' ? 'Vídeo (MP4)' : multiple ? 'Imágenes — se comprimen solas (puedes elegir varias)' : 'Imagen — se comprime sola'}
+          {kind === 'video' ? `Vídeo MP4 · máximo ${fmtBytes(MAX_VIDEO_UPLOAD_BYTES)}` : multiple ? 'Imágenes — se comprimen solas (puedes elegir varias)' : 'Imagen — se comprime sola'}
         </span>
         {fileInput}
       </div>

@@ -5,6 +5,10 @@
 export const SITE_URL =
   process.env.NEXT_PUBLIC_SITE_URL?.replace(/^﻿/, '').trim().replace(/\/$/, '') || 'http://localhost:3000';
 
+export const SITE_ICON = '/icon-512.png';
+export const SEO_PRIMARY_IMAGE = '/seo/la-calita-beach-club.jpg';
+export const SEO_SOCIAL_IMAGE = '/seo/la-calita-beach-club-og.jpg';
+
 export const LOCALES = ['es', 'en', 'fr'] as const;
 
 // alternates (hreflang) para una ruta sin prefijo de idioma, ej. '' o '/carta'.
@@ -32,6 +36,8 @@ export function pageMeta({
   locale: string;
   images?: string[];
 }) {
+  const socialImages = images ?? [SEO_SOCIAL_IMAGE];
+
   return {
     title,
     description,
@@ -42,7 +48,8 @@ export function pageMeta({
       url: `${SITE_URL}/${locale}${path}`,
       locale,
       type: 'website' as const,
-      ...(images ? {images} : {})
-    }
+      images: socialImages
+    },
+    twitter: {card: 'summary_large_image' as const, images: socialImages}
   };
 }

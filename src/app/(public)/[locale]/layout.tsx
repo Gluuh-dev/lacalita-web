@@ -7,7 +7,7 @@ import {notFound} from 'next/navigation';
 import {Toaster} from 'sonner';
 import {Analytics} from '@vercel/analytics/next';
 import {routing} from '@/i18n/routing';
-import {SITE_URL} from '@/lib/site';
+import {SEO_SOCIAL_IMAGE, SITE_URL} from '@/lib/site';
 import RealtimeRefresh from '@/components/realtime-refresh';
 import SiteHeader from '@/components/site-header';
 import SiteFooter from '@/components/site-footer';
@@ -34,17 +34,26 @@ const FONT_VARS = `${sans.variable} ${serif.variable} ${alfa.variable} ${vibes.v
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
+  applicationName: 'La Calita Beach Club',
   title: 'La Calita Beach Club',
   description: 'Beach Club, restaurante y cafetería en Salobreña, Granada.',
-  icons: {icon: '/icon.svg'},
+  icons: {
+    icon: [
+      {url: '/favicon.ico', type: 'image/x-icon'},
+      {url: '/icon.svg', type: 'image/svg+xml'},
+      {url: '/icon-192.png', sizes: '192x192', type: 'image/png'}
+    ],
+    apple: [{url: '/apple-icon.png', sizes: '180x180', type: 'image/png'}]
+  },
   openGraph: {
     type: 'website',
     siteName: 'La Calita Beach Club',
     title: 'La Calita Beach Club',
-    description: 'Beach Club, restaurante y cafetería en Salobreña, Granada.'
+    description: 'Beach Club, restaurante y cafetería en Salobreña, Granada.',
+    images: [{url: SEO_SOCIAL_IMAGE, width: 1200, height: 630, alt: 'La Calita Beach Club frente al mar en Salobreña'}]
   },
   // Sin esto X/Twitter enseña una miniatura pequeña en vez de la imagen entera.
-  twitter: {card: 'summary_large_image'}
+  twitter: {card: 'summary_large_image', images: [SEO_SOCIAL_IMAGE]}
 };
 
 export const viewport: Viewport = {themeColor: '#faf6ef'};

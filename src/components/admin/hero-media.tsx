@@ -7,6 +7,8 @@ import {cn} from '@/lib/utils';
 import {createClient} from '@/lib/supabase/client';
 import {compressImage, captureVideoPoster} from '@/lib/compress';
 import {removeMedia} from '@/lib/storage';
+import {MAX_VIDEO_UPLOAD_BYTES, MEDIA_CACHE_CONTROL, videoUploadProblem} from '@/lib/media-policy';
+import {fmtBytes} from '@/lib/format-bytes';
 import {Progress} from '@/components/ui/progress';
 
 export default function HeroMedia({
@@ -34,6 +36,14 @@ export default function HeroMedia({
       toast.error('Sube una imagen o un vídeo');
       return;
     }
+    if (isVid) {
+      const problem = videoUploadProblem(file);
+      if (problem) {
+        toast.error(problem);
+        if (inputRef.current) inputRef.current.value = '';
+        return;
+      }
+    }
     setBusy(true);
     setProgress(10);
     const timer = setInterval(() => setProgress((p) => Math.min(p + Math.random() * 14, 92)), 220);
@@ -41,29 +51,41 @@ export default function HeroMedia({
       const supabase = createClient();
       let body: Blob = file;
       let ext = (file.name.split('.').pop() || 'bin').toLowerCase();
+      let posterBlob: Blob | null = null;
       if (isImg) {
         body = await compressImage(file);
         if (body.type === 'image/webp') ext = 'webp';
+      } else {
+        setProgress(15);
+        posterBlob = await captureVideoPoster(file);
+        if (!posterBlob) {
+          toast.error('No se pudo generar la imagen de portada del vídeo. Prueba con otro MP4.');
+          return;
+        }
       }
       const path = `${isImg ? 'image' : 'video'}/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
-      const {error} = await supabase.storage.from('media').upload(path, body, {contentType: body.type || file.type});
+      const {error} = await supabase.storage.from('media').upload(path, body, {
+        cacheControl: MEDIA_CACHE_CONTROL,
+        contentType: body.type || file.type
+      });
       if (error) {
         toast.error(error.message);
         return;
       }
       const url = supabase.storage.from('media').getPublicUrl(path).data.publicUrl;
       let newPoster: string | undefined;
-      if (isVid) {
-        try {
-          const posterBlob = await captureVideoPoster(file);
-          if (posterBlob) {
-            const pPath = `image/${Date.now()}-poster.webp`;
-            await supabase.storage.from('media').upload(pPath, posterBlob, {contentType: 'image/webp'});
-            newPoster = supabase.storage.from('media').getPublicUrl(pPath).data.publicUrl;
-          }
-        } catch {
-          /* sin poster */
+      if (isVid && posterBlob) {
+        const pPath = `image/${Date.now()}-${Math.random().toString(36).slice(2)}-poster.webp`;
+        const {error: posterError} = await supabase.storage.from('media').upload(pPath, posterBlob, {
+          cacheControl: MEDIA_CACHE_CONTROL,
+          contentType: 'image/webp'
+        });
+        if (posterError) {
+          await supabase.storage.from('media').remove([path]);
+          toast.error('No se pudo guardar la imagen de portada. El vídeo no se ha añadido.');
+          return;
         }
+        newPoster = supabase.storage.from('media').getPublicUrl(pPath).data.publicUrl;
       }
       if (media) removeMedia(media);
       if (poster) removeMedia(poster);
@@ -88,7 +110,7 @@ export default function HeroMedia({
     return (
       <div className="group relative aspect-video overflow-hidden rounded-[14px] border border-line bg-surface-sunken">
         {mediaType === 'video' ? (
-          <video src={media} poster={poster} muted loop className="h-full w-full object-cover" />
+          <video src={media} poster={poster} muted preload="none" className="h-full w-full object-cover" />
         ) : (
           // eslint-disable-next-line @next/next/no-img-element
           <img src={media} alt="" className="h-full w-full object-cover" />
@@ -106,7 +128,7 @@ export default function HeroMedia({
             <Trash2 className="size-4" /> Eliminar
           </button>
         </div>
-        <input ref={inputRef} type="file" accept="image/*,video/*" hidden onChange={(e) => e.target.files?.[0] && handle(e.target.files[0])} />
+        <input ref={inputRef} type="file" accept="image/*,video/mp4" hidden onChange={(e) => e.target.files?.[0] && handle(e.target.files[0])} />
       </div>
     );
   }
@@ -140,9 +162,10 @@ export default function HeroMedia({
           <p>
             Arrastra una <b>imagen</b> o un <b>vídeo</b>, o pulsa para elegir
           </p>
+          <p className="text-xs text-ink-3">Vídeos MP4 · máximo {fmtBytes(MAX_VIDEO_UPLOAD_BYTES)}</p>
         </>
       )}
-      <input ref={inputRef} type="file" accept="image/*,video/*" hidden onChange={(e) => e.target.files?.[0] && handle(e.target.files[0])} />
+      <input ref={inputRef} type="file" accept="image/*,video/mp4" hidden onChange={(e) => e.target.files?.[0] && handle(e.target.files[0])} />
     </div>
   );
 }

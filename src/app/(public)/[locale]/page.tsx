@@ -12,7 +12,7 @@ import {DEFAULT_CONTENT} from '@/lib/content-types';
 import {tx, euro} from '@/lib/localize';
 import {toHeroEvents} from '@/lib/hero';
 import {normalizeHours, formatRanges, openingSpec} from '@/lib/hours';
-import {SITE_URL, pageMeta} from '@/lib/site';
+import {SEO_PRIMARY_IMAGE, SEO_SOCIAL_IMAGE, SITE_ICON, SITE_URL, pageMeta} from '@/lib/site';
 import EventCard from '@/components/event-card';
 import SnapCarousel from '@/components/burger/snap-carousel';
 import Hero from '@/components/hero';
@@ -84,6 +84,7 @@ export default async function Home({
     '@type': 'Restaurant',
     '@id': `${SITE_URL}/#restaurante`,
     name: 'La Calita Beach Club',
+    logo: `${SITE_URL}${SITE_ICON}`,
     servesCuisine: 'Mediterránea',
     priceRange: '€€',
     url: `${SITE_URL}/${locale}`,
@@ -100,7 +101,19 @@ export default async function Home({
     geo: {'@type': 'GeoCoordinates', latitude: 36.7386, longitude: -3.5885},
     openingHoursSpecification: openingSpec(hours),
     sameAs: [settings?.social?.instagram, settings?.social?.facebook].filter(Boolean),
-    image: settings?.hero_image ? [settings.hero_image] : undefined,
+    // Imagen local, estable y rastreable: evita que la miniatura dependa de
+    // Storage y señala a Google la fotografía representativa del negocio.
+    image: [
+      {
+        '@type': 'ImageObject',
+        url: `${SITE_URL}${SEO_PRIMARY_IMAGE}`,
+        width: 1200,
+        height: 1200,
+        caption: 'La Calita Beach Club frente al mar en Salobreña'
+      },
+      `${SITE_URL}${SEO_SOCIAL_IMAGE}`
+    ],
+    mainEntityOfPage: `${SITE_URL}/${locale}`,
     // Con prefijo de idioma: sin él la URL no existe (todo cuelga de /[locale]).
     hasMenu: `${SITE_URL}/${locale}/carta`,
     acceptsReservations: false,
