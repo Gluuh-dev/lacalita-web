@@ -9,6 +9,11 @@ import {relatedFor} from '@/lib/related';
 
 export const revalidate = 300;
 
+// Generation on first request lets new products use ISR without a new deploy.
+export function generateStaticParams() {
+  return [];
+}
+
 function findProduct(
   categories: {products: Product[]}[],
   slug: string

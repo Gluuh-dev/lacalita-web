@@ -8,6 +8,11 @@ import {relatedFor} from '@/lib/related';
 
 export const revalidate = 300;
 
+// Generation on first request lets new products use ISR without a new deploy.
+export function generateStaticParams() {
+  return [];
+}
+
 export async function generateMetadata({params}: {params: Promise<{locale: string; producto: string}>}) {
   const {locale, producto} = await params;
   const data = await getProduct(producto);
